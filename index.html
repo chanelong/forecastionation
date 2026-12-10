@@ -39,6 +39,9 @@
                 </ul>
                 <a class="btn btn-sun ms-lg-3 mt-2 mt-lg-0" href="#planner">Plan a trip</a>
             </div>
+            <button id="themeToggle" class="btn btn-outline-light ms-lg-2 mt-2 mt-lg-0" type="button">
+    🌙 Dark Mode
+</button>
         </div>
     </nav>
 
@@ -202,6 +205,32 @@
 
         $('year').textContent = new Date().getFullYear();
         render();
+
+    const themeToggle = document.getElementById("themeToggle");
+
+    // Load saved theme
+    if (localStorage.getItem("theme") === "dark") {
+        document.body.classList.add("dark-mode");
+    }
+
+    function updateThemeButton() {
+        themeToggle.textContent = document.body.classList.contains("dark-mode")
+            ? "☀️"
+            : "🌙";
+    }
+
+    updateThemeButton();
+
+    themeToggle.addEventListener("click", function () {
+        document.body.classList.toggle("dark-mode");
+
+        const theme = document.body.classList.contains("dark-mode")
+            ? "dark"
+            : "light";
+
+        localStorage.setItem("theme", theme);
+        updateThemeButton();
+    });
     </script>
 </body>
 </html>
