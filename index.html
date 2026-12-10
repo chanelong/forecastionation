@@ -3,80 +3,264 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Forecastination</title>
-
+    <title>Forecastination - A Weather-Based Travel Itinerary Planner</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body>
+    <style>
+        :root{--ink:#0e2a36;--mist:#eef5f4;--sun:#f4a62a;--rain:#2f7fa3;--line:#d6e3e2;--muted:#53696f}
+        html{scroll-behavior:smooth;scroll-padding-top:76px}
+        @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+        body{font-family:"Public Sans",system-ui,sans-serif;color:var(--ink);background:var(--mist);line-height:1.6}
+        h1,h2,h3,h4,h5,.navbar-brand{font-family:"Bricolage Grotesque","Public Sans",system-ui,sans-serif;letter-spacing:-.02em}
+        :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+        .ic{width:1.5em;height:1.5em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
-    <!-- Dark navbar that collapses on phones -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        .navbar{background:var(--ink)!important}
+        .navbar-brand{font-weight:700;display:flex;align-items:center;gap:.5rem}
+        .navbar-brand .ic{color:var(--sun)}
+        .nav-link{padding:.65rem 0}
+        @media(min-width:992px){.nav-link{padding:.5rem .9rem}}
+
+        .btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;font-weight:600;border-radius:.65rem;padding:.6rem 1.25rem}
+        .btn-sun{background:var(--sun);color:var(--ink);border:0}
+        .btn-sun:hover,.btn-sun:focus{background:#ffb94d;color:var(--ink)}
+        .btn-ink{background:var(--ink);color:#fff;border:0}
+        .btn-ink:hover{background:#17404f;color:#fff}
+        .btn-ink:disabled{background:var(--ink);color:#fff;opacity:.45}
+
+        .hero{background:var(--ink);color:#fff;position:relative;overflow:hidden;padding:3rem 0 3.5rem}
+        .hero::before{content:"";position:absolute;width:440px;height:440px;border-radius:50%;background:var(--sun);right:-130px;top:-150px;display:none}
+        @media(min-width:768px){.hero{padding:6rem 0}.hero::before{display:block}}
+        .hero .container{position:relative}
+        .hero h1{font-size:clamp(2.3rem,7vw,4rem);font-weight:700;line-height:1.05}
+        .hero .lead{color:rgba(255,255,255,.78);font-size:clamp(1.05rem,2.6vw,1.25rem);max-width:34rem}
+
+        .wx-card{background:#fff;color:var(--ink);border-radius:1.25rem;padding:1.25rem}
+        .wx-card h2{font-size:1.15rem;margin:0}
+        .days{display:flex;gap:.5rem;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:.25rem}
+        .day{flex:1 0 78px;scroll-snap-align:start;text-align:center;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:.85rem;padding:.7rem .4rem;font:inherit;font-size:.9rem;min-height:44px}
+        button.day{cursor:pointer}
+        button.day[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+        .day small{display:block;color:var(--muted)}
+        .day[aria-pressed=true] small{color:rgba(255,255,255,.75)}
+        .day .ic{width:1.7rem;height:1.7rem;color:var(--rain);display:block;margin:.3rem auto}
+        .day[aria-pressed=true] .ic{color:var(--sun)}
+
+        section{padding:3rem 0}
+        .feat .card{border:1px solid var(--line);border-radius:1rem;background:#fff;transition:border-color .2s}
+        .feat .card:hover{border-color:var(--rain)}
+        .feat-ic{width:48px;height:48px;border-radius:12px;background:var(--mist);color:var(--rain);display:grid;place-items:center;margin-bottom:1rem}
+        .feat p{color:var(--muted)}
+
+        .planner-box{background:#fff;border:1px solid var(--line);border-radius:1.25rem;padding:1.25rem}
+        @media(min-width:768px){.planner-box{padding:2rem}}
+        .form-select{min-height:44px;border-radius:.65rem}
+        .tip{background:#e3f1f6;border-left:4px solid var(--rain);border-radius:.5rem;padding:.75rem 1rem;margin:1rem 0}
+        .stops{list-style:none;padding:0;margin:0;counter-reset:s}
+        .stops li{counter-increment:s;display:flex;gap:.75rem;align-items:center;padding:.75rem 0;border-bottom:1px solid var(--line)}
+        .stops li::before{content:counter(s);flex:none;width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:.85rem;font-weight:600}
+        .stops li.empty{counter-increment:none;color:var(--muted)}
+        .stops li.empty::before{display:none}
+        .stops .grow{flex:1;min-width:0}
+        .stops small{color:var(--muted)}
+        .status{min-height:1.5rem;color:var(--muted)}
+
+        footer{background:var(--ink);color:rgba(255,255,255,.8);padding:2.5rem 0}
+    </style>
+</head>
+<body id="top">
+
+    <!-- Icon sprite -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></symbol>
+        <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17 9.5a4.25 4.25 0 0 1 .5 8.5H7z"/></symbol>
+        <symbol id="i-rain" viewBox="0 0 24 24"><path d="M7 15a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17 6.5a4.25 4.25 0 0 1 .5 8.5H7z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/></symbol>
+        <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+        <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+    </svg>
+
+    <!-- Dark navbar, collapses on phones -->
+    <nav class="navbar navbar-expand-lg navbar-dark sticky-top">
         <div class="container">
-            <a class="navbar-brand" href="#">Forecastination</a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
-                    data-bs-target="#mainNav" aria-controls="mainNav"
-                    aria-expanded="false" aria-label="Toggle navigation">
+            <a class="navbar-brand" href="#top"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg>Forecastination</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="mainNav">
                 <ul class="navbar-nav ms-auto">
-                    <li class="nav-item"><a class="nav-link active" href="#">Home</a></li>
-                    <li class="nav-item"><a class="nav-link" href="#">About</a></li>
-                    <li class="nav-item"><a class="nav-link" href="#">Contact</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#top">Home</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#features">Features</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#planner">Planner</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#contact">Contact</a></li>
                 </ul>
+                <a class="btn btn-sun ms-lg-3 mt-2 mt-lg-0" href="#planner">Plan a trip</a>
             </div>
         </div>
     </nav>
 
-    <!-- Hero section -->
-    <header class="py-5 bg-light text-center">
+    <!-- Hero -->
+    <header class="hero">
         <div class="container">
-            <h1 class="display-4">Welcome to Forecastination</h1>
-            <p class="lead">Check the weather for your city so you can stop putting off your plans.</p>
-            <a href="#" class="btn btn-primary btn-lg">Get Started</a>
+            <div class="row align-items-center g-4 g-lg-5">
+                <div class="col-lg-6">
+                    <h1>Plan your trip around the weather</h1>
+                    <p class="lead mt-3">Forecasts, maps and your day-by-day plan in one place, so you can stop juggling apps and start travelling.</p>
+                    <div class="d-grid d-sm-flex gap-2 mt-4">
+                        <a href="#planner" id="startBtn" class="btn btn-sun btn-lg">Start planning</a>
+                        <a href="#features" class="btn btn-outline-light btn-lg">See what it does</a>
+                    </div>
+                </div>
+                <div class="col-lg-5 offset-lg-1">
+                    <div class="wx-card">
+                        <h2>Baguio this week</h2>
+                        <p class="small text-muted mb-3">Sample forecast</p>
+                        <div class="days" id="heroDays"></div>
+                    </div>
+                </div>
+            </div>
         </div>
     </header>
 
-    <!-- Three cards that stack on phones -->
-    <main class="container my-5">
-        <div class="row g-3">
-            <div class="col-12 col-md-6 col-lg-4">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <h5 class="card-title">Manila</h5>
-                        <h6 class="card-subtitle mb-2 text-muted">32°C · Partly cloudy</h6>
-                        <p class="card-text">Humid with a chance of afternoon showers. Bring an umbrella.</p>
-                    </div>
+    <!-- Three feature cards -->
+    <section id="features" class="feat">
+        <div class="container">
+            <h2 class="h1 mb-4">What Forecastination does</h2>
+            <div class="row g-3">
+                <div class="col-12 col-md-6 col-lg-4">
+                    <div class="card h-100"><div class="card-body p-4">
+                        <div class="feat-ic"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg></div>
+                        <h3 class="h5">See the forecast while you plan</h3>
+                        <p class="mb-0">Every destination shows its forecast, so the beach day never lands on the rainy one.</p>
+                    </div></div>
                 </div>
-            </div>
-            <div class="col-12 col-md-6 col-lg-4">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <h5 class="card-title">Cebu</h5>
-                        <h6 class="card-subtitle mb-2 text-muted">30°C · Sunny</h6>
-                        <p class="card-text">Clear skies all day. A good day to head to the beach.</p>
-                    </div>
+                <div class="col-12 col-md-6 col-lg-4">
+                    <div class="card h-100"><div class="card-body p-4">
+                        <div class="feat-ic"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg></div>
+                        <h3 class="h5">Search places, see distances</h3>
+                        <p class="mb-0">Find locations and see how far apart your stops are before you commit to them.</p>
+                    </div></div>
                 </div>
-            </div>
-            <div class="col-12 col-md-6 col-lg-4">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <h5 class="card-title">Baguio</h5>
-                        <h6 class="card-subtitle mb-2 text-muted">19°C · Cool and foggy</h6>
-                        <p class="card-text">Chilly in the morning and evening. Pack a light jacket.</p>
-                    </div>
+                <div class="col-12 col-md-6 col-lg-4">
+                    <div class="card h-100"><div class="card-body p-4">
+                        <div class="feat-ic"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg></div>
+                        <h3 class="h5">Build a day-by-day plan</h3>
+                        <p class="mb-0">Add and remove places for each day. Your trips are saved and ready whenever you need them.</p>
+                    </div></div>
                 </div>
             </div>
         </div>
-    </main>
+    </section>
+
+    <!-- Working planner -->
+    <section id="planner">
+        <div class="container">
+            <h2 class="h1 mb-2">Plan a trip</h2>
+            <p class="text-muted mb-4">Pick a destination, choose a day, then add stops. Forecasts and distances are sample data until the Weather and Maps APIs are connected.</p>
+            <div class="planner-box">
+                <div class="row g-3">
+                    <div class="col-12 col-md-5 col-lg-4">
+                        <label for="dest" class="form-label fw-semibold">Destination</label>
+                        <select id="dest" class="form-select"></select>
+                    </div>
+                </div>
+                <div class="days mt-3" id="days" aria-label="Forecast days"></div>
+                <div class="tip" id="tip"></div>
+                <div class="row g-2 align-items-end">
+                    <div class="col-12 col-sm">
+                        <label for="place" class="form-label fw-semibold">Add a place</label>
+                        <select id="place" class="form-select"></select>
+                    </div>
+                    <div class="col-12 col-sm-auto d-grid">
+                        <button id="addBtn" type="button" class="btn btn-ink">Add stop</button>
+                    </div>
+                </div>
+                <ol class="stops mt-3" id="list"></ol>
+                <div class="d-grid d-sm-flex gap-2 mt-3">
+                    <button id="saveBtn" type="button" class="btn btn-sun">Save trip</button>
+                    <button id="clearBtn" type="button" class="btn btn-outline-secondary">Clear day</button>
+                </div>
+                <p class="status mb-0 mt-2" id="status" role="status"></p>
+            </div>
+        </div>
+    </section>
 
     <!-- Footer -->
-    <footer class="bg-dark text-white text-center py-3">
-        <p class="mb-0">Group 8 &copy; 2026</p>
+    <footer id="contact">
+        <div class="container text-center text-md-start d-md-flex justify-content-between align-items-center gap-3">
+            <p class="mb-3 mb-md-0">Group Name &copy; <span id="year">2026</span></p>
+            <div class="d-grid d-sm-flex gap-2 justify-content-center">
+                <a class="btn btn-sun" href="mailto:hello@forecastination.example">Email us</a>
+                <a class="btn btn-outline-light" href="#top">Back to top</a>
+            </div>
+        </div>
     </footer>
 
     <!-- Bootstrap 5 JS bundle (before closing body tag) -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Sample data: [temp °C, condition, rain %] per day, and place coordinates
+        const D = {
+            Baguio: { w: [[20,'cloud',20],[18,'rain',70],[22,'sun',10],[21,'cloud',30],[19,'rain',60]],
+                p: {'Burnham Park':[16.4121,120.5937],'Baguio Cathedral':[16.4119,120.5973],'Mines View Park':[16.4180,120.6290],'Strawberry Farm':[16.4590,120.5890]} },
+            Cebu: { w: [[31,'sun',10],[30,'sun',20],[29,'cloud',40],[28,'rain',80],[30,'cloud',30]],
+                p: {'Magellan’s Cross':[10.2931,123.9021],'Basilica del Santo Niño':[10.2943,123.9020],'Temple of Leah':[10.3360,123.8790],'Tops Lookout':[10.3460,123.8830]} },
+            Palawan: { w: [[32,'sun',10],[31,'sun',10],[30,'cloud',30],[29,'rain',60],[31,'sun',20]],
+                p: {'Baywalk Park':[9.7440,118.7360],'Honda Bay':[9.8500,118.8000],'Underground River':[10.1667,118.9167]} },
+            Manila: { w: [[33,'cloud',30],[32,'rain',70],[31,'rain',80],[33,'cloud',40],[34,'sun',10]],
+                p: {'Intramuros':[14.5896,120.9747],'Fort Santiago':[14.5951,120.9690],'Rizal Park':[14.5831,120.9794],'National Museum':[14.5870,120.9812]} }
+        };
+        const $ = id => document.getElementById(id);
+        const icon = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+        const tile = (i, w) => `Day ${i+1}${icon(w[1])}<strong>${w[0]}°C</strong><small>${w[2]}% rain</small>`;
+        const km = (a, b) => { const r = Math.PI/180, x = (b[1]-a[1])*r*Math.cos((a[0]+b[0])/2*r), y = (b[0]-a[0])*r; return Math.hypot(x, y)*6371; };
+
+        let plan = {}, dest = 'Baguio', day = 0;
+        try { plan = JSON.parse(localStorage.getItem('fc-trip')) || {}; } catch (e) {}
+        const stops = () => (plan[dest] = plan[dest] || [[],[],[],[],[]])[day];
+
+        $('heroDays').innerHTML = D.Baguio.w.map((w, i) => `<div class="day">${tile(i, w)}</div>`).join('');
+        $('dest').innerHTML = Object.keys(D).map(n => `<option>${n}</option>`).join('');
+
+        function render() {
+            const w = D[dest].w[day], used = stops();
+            $('days').innerHTML = D[dest].w.map((x, i) =>
+                `<button type="button" class="day" data-i="${i}" aria-pressed="${i === day}">${tile(i, x)}</button>`).join('');
+            $('tip').textContent = w[1] === 'rain'
+                ? `Rain is likely on Day ${day+1} (${w[2]}% chance). Choose indoor stops or bring an umbrella.`
+                : w[1] === 'sun'
+                ? `Day ${day+1} is sunny. Save your outdoor highlights for this day.`
+                : `Day ${day+1} looks cloudy but dry enough for most outdoor stops.`;
+            const avail = Object.keys(D[dest].p).filter(n => !used.includes(n));
+            $('place').innerHTML = avail.length ? avail.map(n => `<option>${n}</option>`).join('') : '<option>All places added</option>';
+            $('addBtn').disabled = !avail.length;
+            $('list').innerHTML = used.length ? used.map((n, i) => {
+                const d = i ? `≈ ${km(D[dest].p[used[i-1]], D[dest].p[n]).toFixed(1)} km from previous stop` : 'Starting point';
+                return `<li><div class="grow"><strong>${n}</strong><br><small>${d}</small></div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-r="${i}" aria-label="Remove ${n}">Remove</button></li>`;
+            }).join('') : '<li class="empty">No stops yet. Pick a place above and press Add stop.</li>';
+        }
+        const say = t => $('status').textContent = t;
+
+        $('dest').addEventListener('change', e => { dest = e.target.value; day = 0; say(''); render(); });
+        $('days').addEventListener('click', e => { const b = e.target.closest('button.day'); if (b) { day = +b.dataset.i; render(); } });
+        $('addBtn').addEventListener('click', () => { stops().push($('place').value); say('Stop added. Press Save trip to keep your plan.'); render(); });
+        $('list').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { stops().splice(+b.dataset.r, 1); say('Stop removed. Press Save trip to keep your plan.'); render(); } });
+        $('clearBtn').addEventListener('click', () => { plan[dest][day] = []; say('Day cleared. Press Save trip to keep the change.'); render(); });
+        $('saveBtn').addEventListener('click', () => {
+            try { localStorage.setItem('fc-trip', JSON.stringify(plan)); say('Trip saved on this device.'); }
+            catch (e) { say('Could not save. Your browser may be blocking storage.'); }
+        });
+        $('startBtn').addEventListener('click', () => setTimeout(() => $('dest').focus({ preventScroll: true }), 600));
+
+        // Close the phone menu after tapping a link
+        document.querySelectorAll('#mainNav a').forEach(a => a.addEventListener('click', () =>
+            bootstrap.Collapse.getOrCreateInstance($('mainNav'), { toggle: false }).hide()));
+
+        $('year').textContent = new Date().getFullYear();
+        render();
+    </script>
 </body>
 </html>
